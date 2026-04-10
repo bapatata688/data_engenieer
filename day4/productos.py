@@ -2,46 +2,52 @@ import csv
 import json
 
 
-def combinar_clientes(csv_file, json_file):
-    with open(json_file, "r", encoding="utf-8") as f:
-        datos_json = json.load(f)
+def combinar_clientes(ruta_csv, ruta_json):
+    with open(ruta_json, "r", encoding="utf-8") as archivo_json:
+        lista_proveedores = json.load(archivo_json)
 
-    dict_proveedores = {str(p.get("id_producto", "")).strip(): p for p in datos_json}
+    mapeo_proveedores = {
+        str(proveedor.get("id_producto", "")).strip(): proveedor
+        for proveedor in lista_proveedores
+    }
 
-    clientes_combinados = []
+    productos_finales = []
 
-    with open(csv_file, "r", encoding="utf-8") as f:
-        lector = csv.DictReader(f)
-        for fila in lector:
-            fila = {k.strip(): v.strip().replace('"', "") for k, v in fila.items()}
+    with open(ruta_csv, "r", encoding="utf-8") as archivo_csv:
+        lector_csv = csv.DictReader(archivo_csv)
+        for fila in lector_csv:
+            datos_limpios = {
+                columna.strip(): valor.strip().replace('"', "")
+                for columna, valor in fila.items()
+            }
 
-            id_prod = fila["id_producto"]
-            info_extra = dict_proveedores.get(id_prod, {})
+            id_producto = datos_limpios["id_producto"]
+            detalles_proveedor = mapeo_proveedores.get(id_producto, {})
 
-            cliente_completo = {
-                "id_cliente": int(float(id_prod)),
-                "producto": fila["producto"],
-                "precio": float(fila["precio"]),
-                "cantidad": int(float(fila["cantidad"])),
+            producto_unificado = {
+                "id_cliente": int(float(id_producto)),
+                "producto": datos_limpios["producto"],
+                "precio": float(datos_limpios["precio"]),
+                "cantidad": int(float(datos_limpios["cantidad"])),
                 **{
-                    k: (v.strip() if isinstance(v, str) else v)
-                    for k, v in info_extra.items()
+                    clave: (valor.strip() if isinstance(valor, str) else valor)
+                    for clave, valor in detalles_proveedor.items()
                 },
             }
 
-            cliente_completo.pop("id_producto", None)
-            clientes_combinados.append(cliente_completo)
+            producto_unificado.pop("id_producto", None)
+            productos_finales.append(producto_unificado)
 
-    return clientes_combinados
+    return productos_finales
 
 
-ruta_csv = "/home/fred/dataengineering/Dia_4/productos.csv"
-ruta_json = "/home/fred/dataengineering/Dia_4/proveedores.json"
-ruta_out = "/home/fred/dataengineering/Dia_4/productos_combinados.json"
+productos_csv = "/home/fred/data_engenieer/day4/productos.csv"
+proovedores_json = "/home/fred/data_engenieer/day4/proveedores.json"
+ruta_out = "/home/fred/data_engenieer/day4/productos_combinados.json"
 
-clientes = combinar_clientes(ruta_csv, ruta_json)
+clientes = combinar_clientes(productos_csv, proovedores_json)
 
-with open(ruta_out, "w", encoding="utf-8") as f:
-    json.dump(clientes, f, indent=4, ensure_ascii=False)
+with open(ruta_out, "w", encoding="utf-8") as archivo_salida:
+    json.dump(clientes, archivo_salida, indent=4, ensure_ascii=False)
 
-print(f"Finalizado. Se combinaron {len(clientes)} registros.")
+print(f"finalizado. se combinaron {len(clientes)} registros.")
