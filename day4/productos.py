@@ -25,7 +25,7 @@ def combinar_clientes(ruta_csv, ruta_json):
             detalles_proveedor = mapeo_proveedores.get(id_producto, {})
 
             producto_unificado = {
-                "id_cliente": int(float(id_producto)),
+                "id_producto": int(float(id_producto)),
                 "producto": datos_limpios["producto"],
                 "precio": float(datos_limpios["precio"]),
                 "cantidad": int(float(datos_limpios["cantidad"])),
